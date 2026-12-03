@@ -1,3 +1,4 @@
+# Forks (repository owner other than leeguooooo) always run on GitHub-hosted runners: the build Mac is not theirs.
 name: Release binaries
 # Runners: the self-hosted `build` Mac by default; set the repository variable USE_HOSTED_RUNNERS=true
 # to go back to GitHub-hosted runners.
@@ -17,7 +18,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: ${{ vars.USE_HOSTED_RUNNERS == 'true' && 'macos-14' || fromJSON('["self-hosted","build"]') }}
+    runs-on: ${{ (vars.USE_HOSTED_RUNNERS == 'true' || github.repository_owner != 'leeguooooo') && 'macos-14' || fromJSON('["self-hosted","build"]') }}
     strategy:
       matrix:
         include:
@@ -60,7 +61,7 @@ jobs:
     name: Build, sign, notarize and publish CookieUse.dmg
     # The app targets macOS 26 and the project is Xcode format 77: macos-14's
     # Xcode 15 can open neither (the v0.4.0 dmg build failed exactly there).
-    runs-on: ${{ vars.USE_HOSTED_RUNNERS == 'true' && 'macos-26' || fromJSON('["self-hosted","build"]') }}
+    runs-on: ${{ (vars.USE_HOSTED_RUNNERS == 'true' || github.repository_owner != 'leeguooooo') && 'macos-26' || fromJSON('["self-hosted","build"]') }}
     steps:
       - uses: actions/checkout@v5
         with:

@@ -16,7 +16,10 @@ jobs:
       # Self-hosted build Mac: rustup's cargo (with the x86_64 std) ahead of Homebrew's rust.
       - name: rustup toolchain first on PATH (self-hosted)
         if: runner.environment != 'github-hosted'
-        run: echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+        run: |
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          # the repository's pinned toolchain, with the components the hosted image ships
+          "$HOME/.cargo/bin/rustup" component add rustfmt clippy
       - name: Format
         run: cargo fmt --check
       - name: Clippy

@@ -1,4 +1,6 @@
 name: Release binaries
+# Runners: the self-hosted `build` Mac by default; set the repository variable USE_HOSTED_RUNNERS=true
+# to go back to GitHub-hosted runners.
 
 on:
   push:
@@ -15,7 +17,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: ${{ vars.USE_HOSTED_RUNNERS == 'true' && 'macos-14' || fromJSON('["self-hosted","build"]') }}
     strategy:
       matrix:
         include:
@@ -25,6 +27,11 @@ jobs:
             asset: cookie-use-darwin-x64
     steps:
       - uses: actions/checkout@v5
+
+      # Self-hosted build Mac: rustup's cargo (with the x86_64 std) ahead of Homebrew's rust.
+      - name: rustup toolchain first on PATH (self-hosted)
+        if: runner.environment != 'github-hosted'
+        run: echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
       - name: Install Rust target
         run: rustup target add ${{ matrix.target }}
@@ -53,14 +60,14 @@ jobs:
     name: Build, sign, notarize and publish CookieUse.dmg
     # The app targets macOS 26 and the project is Xcode format 77: macos-14's
     # Xcode 15 can open neither (the v0.4.0 dmg build failed exactly there).
-    runs-on: macos-26
+    runs-on: ${{ vars.USE_HOSTED_RUNNERS == 'true' && 'macos-26' || fromJSON('["self-hosted","build"]') }}
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0   # CFBundleVersion = commit count, must keep growing
 
       - name: Install xcodegen
-        run: brew install xcodegen
+        run: command -v xcodegen >/dev/null || brew install xcodegen
 
       - name: Import Developer ID certificate and API key
         env:
@@ -82,7 +89,10 @@ jobs:
           security set-keychain-settings -lut 21600 "$kc"
           security unlock-keychain -p "$kcpw" "$kc"
           security import "$cert" -P "$MACOS_CERTIFICATE_PASSWORD" -A -T /usr/bin/codesign -T /usr/bin/security -k "$kc"
-          security list-keychains -d user -s "$kc"
+          # Prepend, not replace: on the self-hosted build Mac the user's own keychains must stay listed.
+          orig_kcs=()
+          while IFS= read -r k; do k="${k#"${k%%[![:space:]]*}"}"; k="${k#\"}"; orig_kcs+=("${k%\"}"); done < <(security list-keychains -d user)
+          security list-keychains -d user -s "$kc" "${orig_kcs[@]}"
           security set-key-partition-list -S apple-tool:,apple: -s -k "$kcpw" "$kc" >/dev/null
           rm -f "$cert"
           echo "SIGNING_KEYCHAIN=$kc" >> "$GITHUB_ENV"
@@ -133,3 +143,10 @@ jobs:
             app/build/CookieUse.dmg.sha256
             app/build/CookieUse-macos.tar.gz
             app/build/CookieUse-macos.tar.gz.sha256
+
+      # The throwaway signing keychain must not outlive the job (it stays on a self-hosted runner).
+      - name: Remove the signing keychain
+        if: always()
+        run: |
+          if [ -n "${SIGNING_KEYCHAIN:-}" ] && [ -f "$SIGNING_KEYCHAIN" ]; then security delete-keychain "$SIGNING_KEYCHAIN"; fi
+          rm -f "${ASC_KEY_PATH:-/nonexistent}"

@@ -70,7 +70,62 @@ pub fn judge(anon: Option<&PageState>, with: &PageState) -> (&'static str, Strin
     if anon.title != with.title {
         return ("valid", "the page differs from an anonymous visit".into());
     }
+    // Same URL and title (home pages often are): an anonymous visit shows a
+    // "sign in" link, and with the session it is gone.
+    if anon.signin_link && !with.signin_link {
+        return ("valid", "the sign-in link is gone with the session".into());
+    }
+    if anon.signin_link && with.signin_link {
+        return (
+            "unknown",
+            "still shows a sign-in link, so probably signed out".into(),
+        );
+    }
     ("unknown", "the page looks the same signed in or out".into())
+}
+
+#[cfg(test)]
+mod judge_tests {
+    use super::judge;
+    use crate::chrome_use::PageState;
+
+    fn page(url: &str, title: &str, signin_link: bool) -> PageState {
+        PageState {
+            url: url.into(),
+            title: title.into(),
+            has_password: false,
+            signin_link,
+        }
+    }
+
+    #[test]
+    fn sign_in_link_gone_means_valid() {
+        let anon = page("https://www.temu.com/", "Temu", true);
+        let with = page("https://www.temu.com/", "Temu", false);
+        assert_eq!(judge(Some(&anon), &with).0, "valid");
+    }
+
+    #[test]
+    fn sign_in_link_still_there_stays_unknown() {
+        let anon = page("https://www.temu.com/", "Temu", true);
+        let with = page("https://www.temu.com/", "Temu", true);
+        let (r, why) = judge(Some(&anon), &with);
+        assert_eq!(r, "unknown");
+        assert!(why.contains("sign-in link"));
+    }
+
+    #[test]
+    fn identical_pages_without_links_stay_unknown() {
+        let p = page("https://example.com/", "Example", false);
+        assert_eq!(judge(Some(&p), &p).0, "unknown");
+    }
+
+    #[test]
+    fn landing_on_a_login_page_is_invalid() {
+        let anon = page("https://example.com/", "Example", true);
+        let with = page("https://example.com/login", "Sign in", true);
+        assert_eq!(judge(Some(&anon), &with).0, "invalid");
+    }
 }
 
 struct Job {

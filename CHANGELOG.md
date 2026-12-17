@@ -4,6 +4,12 @@ All notable changes to cookie-use are documented here. Versions follow semver.
 
 ## [Unreleased]
 
+### Fixed
+- `verify` works with chrome-use 1.7 again. chrome-use now refuses a bare
+  `cookies clear`, so every account came back "unknown"; verify now clears its own
+  off-screen throwaway browser with `--all --yes` (never your real Chrome) and
+  falls back to the old form on older chrome-use.
+
 ## [0.11.5] - 2026-10-09
 
 ### Added

@@ -353,8 +353,20 @@ pub fn launch_offscreen() -> Result<()> {
 
 /// Wipe cookies in `verify`'s own throwaway browser between probes. Never
 /// used on any other session (that would sign the user out everywhere).
+///
+/// chrome-use 1.7 requires an explicit scope for `cookies clear`; this browser
+/// is `verify`'s own `--launch`ed one, so `--all --yes` is the right scope.
+/// Older chrome-use rejects those flags, so fall back to the bare form there.
 pub fn clear_verify_browser() -> Result<()> {
-    run(&["--session", VERIFY_SESSION, "cookies", "clear"])
+    run(&[
+        "--session",
+        VERIFY_SESSION,
+        "cookies",
+        "clear",
+        "--all",
+        "--yes",
+    ])
+    .or_else(|_| run(&["--session", VERIFY_SESSION, "cookies", "clear"]))
 }
 
 pub fn close_verify_browser() {

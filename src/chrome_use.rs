@@ -379,6 +379,9 @@ pub struct PageState {
     pub url: String,
     pub title: String,
     pub has_password: bool,
+    /// A visible "sign in" link or button (any language): a signed-out page
+    /// usually has one, a signed-in page shows the account instead.
+    pub signin_link: bool,
 }
 
 fn text_of(out: Vec<u8>) -> String {
@@ -397,6 +400,11 @@ pub fn visit(url: &str) -> Result<PageState> {
     page_state()
 }
 
+/// Is there a visible link or button whose text starts with "sign in" (in the
+/// languages sites commonly use)? "Sign in / Register", "登录 / 注册" match;
+/// "Hello, sign in" (Amazon's greeting) doesn't, which is fine: it's a hint.
+const SIGNIN_LINK_JS: &str = r#"(()=>{const re=/^(sign ?in|log ?in|ログイン|サインイン|登录|登入|登錄|로그인|iniciar sesi|anmelden|se connecter|connexion)/i;return [...document.querySelectorAll('a,button,[role=button]')].some(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&re.test((e.innerText||e.getAttribute('aria-label')||'').trim())})})()"#;
+
 /// Read the current page of `verify`'s browser after SPA redirects settle.
 pub fn page_state() -> Result<PageState> {
     let _ = run(&["--session", VERIFY_SESSION, "wait", "2000"]);
@@ -412,10 +420,14 @@ pub fn page_state() -> Result<PageState> {
         ])
         .unwrap_or_default(),
     );
+    let link = text_of(
+        capture(&["--session", VERIFY_SESSION, "eval", SIGNIN_LINK_JS]).unwrap_or_default(),
+    );
     Ok(PageState {
         url,
         title,
         has_password: pw.ends_with("true"),
+        signin_link: link.ends_with("true"),
     })
 }
 

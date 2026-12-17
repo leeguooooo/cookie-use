@@ -4,6 +4,12 @@ All notable changes to cookie-use are documented here. Versions follow semver.
 
 ## [Unreleased]
 
+### Fixed
+- `verify` no longer answers "unknown" for sites whose home page has the same URL
+  and title signed in or out (Temu, for one). It now also looks for a visible
+  "sign in" link or button (English, Japanese, Chinese, Korean and a few more):
+  shown to an anonymous visit but gone with the session means the login works.
+
 ## [0.11.6] - 2026-12-18
 
 ### Fixed

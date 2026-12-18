@@ -4,6 +4,8 @@ All notable changes to cookie-use are documented here. Versions follow semver.
 
 ## [Unreleased]
 
+## [0.11.8] - 2026-12-18
+
 ### Fixed
 - `verify`: Temu still came back "unknown" about one run in three. Its anonymous
   home page sometimes keeps "登录 / 注册" only in a hidden header menu, and the

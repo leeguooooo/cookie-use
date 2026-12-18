@@ -400,10 +400,25 @@ pub fn visit(url: &str) -> Result<PageState> {
     page_state()
 }
 
-/// Is there a visible link or button whose text starts with "sign in" (in the
-/// languages sites commonly use)? "Sign in / Register", "登录 / 注册" match;
-/// "Hello, sign in" (Amazon's greeting) doesn't, which is fine: it's a hint.
-const SIGNIN_LINK_JS: &str = r#"(()=>{const re=/^(sign ?in|log ?in|ログイン|サインイン|登录|登入|登錄|로그인|iniciar sesi|anmelden|se connecter|connexion)/i;return [...document.querySelectorAll('a,button,[role=button]')].some(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&re.test((e.innerText||e.getAttribute('aria-label')||'').trim())})})()"#;
+/// Is there a short link, button or text-only element whose text starts with
+/// "sign in" (in the languages sites commonly use)? Hidden ones count too:
+/// some sites keep "登录 / 注册" in a 0x0 header menu until hovered.
+/// "Hello, sign in" (Amazon's greeting) doesn't match, which is fine: it's a hint.
+const SIGNIN_LINK_JS: &str = r#"(()=>{const re=/^(sign ?in|log ?in|ログイン|サインイン|登录|登入|登錄|로그인|iniciar sesi|anmelden|se connecter|connexion)/i;return [...document.querySelectorAll('a,button,[role=button],div,span')].some(e=>{const t=(e.textContent||e.getAttribute('aria-label')||'').trim();return t.length<=30&&(e.childElementCount===0||/^(A|BUTTON)$/.test(e.tagName)||e.getAttribute('role')==='button')&&re.test(t)})})()"#;
+
+/// Poll for a visible sign-in link for up to `ms` (headers often render late).
+pub fn signin_link_within(ms: u64) -> bool {
+    let start = std::time::Instant::now();
+    loop {
+        let found = capture(&["--session", VERIFY_SESSION, "eval", SIGNIN_LINK_JS])
+            .map(|o| text_of(o).ends_with("true"))
+            .unwrap_or(false);
+        if found || start.elapsed().as_millis() as u64 >= ms {
+            return found;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(500));
+    }
+}
 
 /// Read the current page of `verify`'s browser after SPA redirects settle.
 pub fn page_state() -> Result<PageState> {

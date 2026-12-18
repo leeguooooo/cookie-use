@@ -128,6 +128,9 @@ mod judge_tests {
     }
 }
 
+/// How long to wait for a late-rendering sign-in link.
+const SIGNIN_WAIT_MS: u64 = 6000;
+
 struct Job {
     id: String,
     url: String,
@@ -171,7 +174,12 @@ fn check_one(job: &Job, anon_cache: &mut HashMap<String, Option<PageState>>) -> 
         .entry(job.url.clone())
         .or_insert_with(|| {
             let _ = chrome_use::clear_verify_browser();
-            chrome_use::visit(&job.url).ok()
+            chrome_use::visit(&job.url).ok().map(|mut p| {
+                if !p.has_password && !p.signin_link {
+                    p.signin_link = chrome_use::signin_link_within(SIGNIN_WAIT_MS);
+                }
+                p
+            })
         })
         .clone();
 
@@ -184,7 +192,12 @@ fn check_one(job: &Job, anon_cache: &mut HashMap<String, Option<PageState>>) -> 
             local_storage: job.local_storage.as_ref(),
         };
         chrome_use::apply(&job.cookies, &target, &opts)?;
-        let with = chrome_use::page_state()?;
+        let mut with = chrome_use::page_state()?;
+        // Give the signed-in page as long as the anonymous one had for the
+        // link to show up, so a slow header is never mistaken for "signed in".
+        if anon.as_ref().is_some_and(|a| a.signin_link) && !with.signin_link {
+            with.signin_link = chrome_use::signin_link_within(SIGNIN_WAIT_MS);
+        }
         let (r, reason) = judge(anon.as_ref(), &with);
         Ok::<_, anyhow::Error>((r.to_string(), reason, with.url))
     })()

@@ -4,6 +4,13 @@ All notable changes to cookie-use are documented here. Versions follow semver.
 
 ## [Unreleased]
 
+### Fixed
+- `verify`: Temu still came back "unknown" about one run in three. Its anonymous
+  home page sometimes keeps "登录 / 注册" only in a hidden header menu, and the
+  link can render after the page settles. Hidden sign-in text now counts, and
+  both the anonymous and the signed-in page get the same up-to-6-second wait for
+  it, so a slow header is never taken as "signed in".
+
 ## [0.11.7] - 2026-12-18
 
 ### Fixed

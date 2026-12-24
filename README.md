@@ -26,6 +26,8 @@ owns the **account model**, an **encrypted vault**, and the **orchestration**.
 > macOS first (uses the Keychain for the vault key and `chrome-use`'s macOS
 > cookie decryption). Other platforms are a follow-up.
 
+**Before sharing a bug report**, remove session values, account identifiers and private URLs from logs and screenshots. Use a test account for reproducible examples. See [Vault & security](#vault--security) for storage details.
+
 ## Mental model
 
 <p align="center">

@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: ${{ (vars.USE_HOSTED_RUNNERS == 'true' || github.repository_owner != 'leeguooooo') && 'macos-14' || fromJSON('["self-hosted","build"]') }}
+    runs-on: ${{ (vars.USE_HOSTED_RUNNERS == 'true' || github.repository_owner != 'leeguooooo') && 'macos-15' || fromJSON('["self-hosted","build"]') }}
     strategy:
       matrix:
         include:

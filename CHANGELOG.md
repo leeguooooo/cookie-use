@@ -4,6 +4,8 @@ All notable changes to cookie-use are documented here. Versions follow semver.
 
 ## [Unreleased]
 
+## [0.11.9] - 2026-12-26
+
 ### Added
 - `USE_NO_AUTOUPDATE=1` turns the daily update check off for every *-use tool, cookie-use included.
 - `cookie-use upgrade` also finds skill copies in Grok's and Cursor's skill folders, and follows

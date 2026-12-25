@@ -11,7 +11,7 @@ on:
 jobs:
   check:
     if: (vars.USE_HOSTED_RUNNERS == 'true' || github.repository_owner != 'leeguooooo') || github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ${{ (vars.USE_HOSTED_RUNNERS == 'true' || github.repository_owner != 'leeguooooo') && 'macos-14' || fromJSON('["self-hosted","build"]') }}
+    runs-on: ${{ (vars.USE_HOSTED_RUNNERS == 'true' || github.repository_owner != 'leeguooooo') && 'macos-15' || fromJSON('["self-hosted","build"]') }}
     steps:
       - uses: actions/checkout@v5
       # Self-hosted build Mac: rustup's cargo (with the x86_64 std) ahead of Homebrew's rust.

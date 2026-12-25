@@ -59,10 +59,13 @@ impl Sandbox {
             .env("COOKIE_USE_APP_PATH", self.dir.join("NoApp.app"))
             .env_remove("COOKIE_USE_UPGRADE_EXE")
             .env_remove("CLAUDE_CONFIG_DIR")
+            .env_remove("CODEX_HOME")
+            .env_remove("GROK_SKILLS_DIR")
             .env_remove("GITHUB_TOKEN")
             .env_remove("CI")
             .env_remove("COOKIE_USE_NO_UPDATE_CHECK")
-            .env_remove("USE_NO_UPDATE_CHECK");
+            .env_remove("USE_NO_UPDATE_CHECK")
+            .env_remove("USE_NO_AUTOUPDATE");
         c
     }
 }
@@ -194,7 +197,12 @@ fn notice_is_one_stderr_line_and_stdout_stays_json() {
 fn opt_outs_and_meta_flags_suppress_the_notice() {
     let sb = Sandbox::new();
     sb.seed_cache(now(), "999.0.0");
-    for var in ["CI", "COOKIE_USE_NO_UPDATE_CHECK", "USE_NO_UPDATE_CHECK"] {
+    for var in [
+        "CI",
+        "COOKIE_USE_NO_UPDATE_CHECK",
+        "USE_NO_UPDATE_CHECK",
+        "USE_NO_AUTOUPDATE",
+    ] {
         let out = sb.cmd(&["list"]).env(var, "1").output().unwrap();
         assert!(
             !String::from_utf8_lossy(&out.stderr).contains("is available"),

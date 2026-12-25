@@ -27,6 +27,8 @@ jobs:
         run: cargo clippy -- -D warnings
       - name: Test
         run: cargo test
+      - name: Release asset names
+        run: sh scripts/test-release-assets.sh
 
   app:
     # Compile CookieUse.app on the same runner as the release dmg job, so a

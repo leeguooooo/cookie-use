@@ -85,7 +85,7 @@ verification failed. Other commands check for a newer release at most once a
 day, in the background (2 s timeout, cached in
 `${XDG_CACHE_HOME:-~/.cache}/cookie-use/update-check.json`), and while one
 exists print one line to stderr on each run. `COOKIE_USE_NO_UPDATE_CHECK=1`,
-`USE_NO_UPDATE_CHECK=1` or `CI` turn that off.
+`USE_NO_UPDATE_CHECK=1` / `USE_NO_AUTOUPDATE=1` or `CI` turn that off.
 
 ### Mac app (CookieUse.app)
 

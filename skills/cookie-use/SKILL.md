@@ -151,7 +151,7 @@ silently.
 - `COOKIE_USE_VAULT` — override the vault file path (multiple isolated vaults,
   headless hosts, tests). Defaults to `~/.cookie-use/vault.enc`.
 - `CHROME_USE_BIN` — path to the `chrome-use` binary if not on `PATH`.
-- `COOKIE_USE_NO_UPDATE_CHECK=1` (or the family-wide `USE_NO_UPDATE_CHECK=1`)
+- `COOKIE_USE_NO_UPDATE_CHECK=1` (or the family-wide `USE_NO_UPDATE_CHECK=1` / `USE_NO_AUTOUPDATE=1`)
   — no daily "new version" check or stderr notice. Also off when `CI` is set.
 
 ## Targets

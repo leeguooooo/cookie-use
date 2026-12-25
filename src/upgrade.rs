@@ -40,7 +40,12 @@ const NOTICE_CHECK_TIMEOUT_SECS: u64 = 2;
 const EXPLICIT_CHECK_TIMEOUT_SECS: u64 = 10;
 
 /// Any of these disables both the daily check and the notice.
-const CHECK_OPT_OUT_VARS: &[&str] = &["CI", "COOKIE_USE_NO_UPDATE_CHECK", "USE_NO_UPDATE_CHECK"];
+const CHECK_OPT_OUT_VARS: &[&str] = &[
+    "CI",
+    "COOKIE_USE_NO_UPDATE_CHECK",
+    "USE_NO_UPDATE_CHECK",
+    "USE_NO_AUTOUPDATE",
+];
 
 fn now_secs() -> u64 {
     SystemTime::now()
@@ -315,20 +320,35 @@ struct SkillScan {
     skill_dirs: Vec<PathBuf>,
 }
 
+/// Where each agent host keeps skills: the variable that moves the folder, the
+/// folder under it, and the default under the home directory. Same hosts as
+/// `HOSTS` in leeguooooo/plugins `use.py`.
+const SKILL_HOSTS: &[(&str, &str, &str)] = &[
+    ("", "", ".agents/skills"),
+    ("CLAUDE_CONFIG_DIR", "skills", ".claude/skills"),
+    ("CODEX_HOME", "skills", ".codex/skills"),
+    ("GROK_SKILLS_DIR", "", ".grok/skills"),
+    ("", "", ".cursor/skills"),
+];
+
 impl SkillScan {
     fn from_env() -> Self {
         let home = dirs::home_dir().unwrap_or_else(std::env::temp_dir);
-        let claude_dir = std::env::var_os("CLAUDE_CONFIG_DIR")
-            .filter(|s| !s.is_empty())
-            .map(PathBuf::from)
-            .unwrap_or_else(|| home.join(".claude"));
+        Self::new(&home, |k| std::env::var_os(k))
+    }
+
+    fn new(home: &Path, get: impl Fn(&str) -> Option<std::ffi::OsString>) -> Self {
+        let dir = |var: &str| get(var).filter(|s| !s.is_empty()).map(PathBuf::from);
         SkillScan {
-            skill_dirs: vec![
-                home.join(".agents/skills"),
-                claude_dir.join("skills"),
-                home.join(".codex/skills"),
-            ],
-            claude_dir,
+            skill_dirs: SKILL_HOSTS
+                .iter()
+                .map(|(var, sub, default)| match dir(var) {
+                    Some(base) if sub.is_empty() => base,
+                    Some(base) => base.join(sub),
+                    None => home.join(default),
+                })
+                .collect(),
+            claude_dir: dir("CLAUDE_CONFIG_DIR").unwrap_or_else(|| home.join(".claude")),
         }
     }
 }
@@ -1016,9 +1036,57 @@ mod tests {
     }
 
     #[test]
+    fn skill_dirs_cover_every_host_and_follow_their_variables() {
+        let home = Path::new("/h");
+        let dirs = |vars: &[(&str, &str)]| {
+            let scan = SkillScan::new(home, |k| {
+                vars.iter().find(|(n, _)| *n == k).map(|(_, v)| v.into())
+            });
+            let mut all: Vec<String> = scan
+                .skill_dirs
+                .iter()
+                .map(|p| p.display().to_string())
+                .collect();
+            all.push(scan.claude_dir.display().to_string());
+            all
+        };
+        assert_eq!(
+            dirs(&[("CLAUDE_CONFIG_DIR", "")]),
+            [
+                "/h/.agents/skills",
+                "/h/.claude/skills",
+                "/h/.codex/skills",
+                "/h/.grok/skills",
+                "/h/.cursor/skills",
+                "/h/.claude"
+            ]
+        );
+        assert_eq!(
+            dirs(&[
+                ("CLAUDE_CONFIG_DIR", "/c"),
+                ("CODEX_HOME", "/x"),
+                ("GROK_SKILLS_DIR", "/g")
+            ]),
+            [
+                "/h/.agents/skills",
+                "/c/skills",
+                "/x/skills",
+                "/g",
+                "/h/.cursor/skills",
+                "/c"
+            ]
+        );
+    }
+
+    #[test]
     fn opt_out_env_vars() {
         assert!(!update_check_disabled(env_of(&[])));
-        for var in ["CI", "COOKIE_USE_NO_UPDATE_CHECK", "USE_NO_UPDATE_CHECK"] {
+        for var in [
+            "CI",
+            "COOKIE_USE_NO_UPDATE_CHECK",
+            "USE_NO_UPDATE_CHECK",
+            "USE_NO_AUTOUPDATE",
+        ] {
             assert!(update_check_disabled(env_of(&[var])), "{var}");
         }
         assert!(!update_check_disabled(env_of(&[

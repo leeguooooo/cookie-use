@@ -157,3 +157,20 @@ jobs:
         run: |
           if [ -n "${SIGNING_KEYCHAIN:-}" ] && [ -f "$SIGNING_KEYCHAIN" ]; then security delete-keychain "$SIGNING_KEYCHAIN"; fi
           rm -f "${ASC_KEY_PATH:-/nonexistent}"
+
+  names:
+    name: Shared asset names and SHA256SUMS
+    needs: [build, dmg]
+    runs-on: ${{ (vars.USE_HOSTED_RUNNERS == 'true' || github.repository_owner != 'leeguooooo') && 'ubuntu-latest' || fromJSON('["self-hosted","build"]') }}
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          rm -rf dist && mkdir dist
+          gh release download "$TAG" --dir dist --pattern '*.tar.gz' --pattern '*.zip' --pattern '*.dmg'
+          sh scripts/release-assets.sh dist
+          gh release upload "$TAG" dist/* --clobber

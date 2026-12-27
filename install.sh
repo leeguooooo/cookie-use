@@ -68,10 +68,14 @@ fi
 # permission to skip verification.
 curl -fsSL "${url}.sha256" -o "$tmp/${BIN}.tar.gz.sha256" \
   || err "could not download ${url}.sha256; refusing to install an unverified binary"
-expected="$(awk '{print $1; exit}' "$tmp/${BIN}.tar.gz.sha256")"
-[ "${#expected}" -eq 64 ] || err "invalid checksum file ${url}.sha256"
-case "$expected" in *[!0-9a-fA-F]*) err "invalid checksum file ${url}.sha256" ;; esac
-actual="$(shasum -a 256 "$tmp/${BIN}.tar.gz" | awk '{print $1}')"
+expected=$(awk '
+  NR != 1 || length($1) != 64 || $1 ~ /[^0-9a-fA-F]/ { exit 1 }
+  { print tolower($1) }
+  END { if (NR != 1) exit 1 }
+' "$tmp/${BIN}.tar.gz.sha256") || { echo "invalid checksum file" >&2; exit 1; }
+# A pipeline ending in awk would hide a failed verifier.
+result=$(shasum -a 256 "$tmp/${BIN}.tar.gz") || { echo "SHA-256 verification failed" >&2; exit 1; }
+actual=${result%% *}
 if [ "$expected" != "$actual" ]; then
   echo "checksum mismatch for ${asset}" >&2
   echo "  expected $expected" >&2

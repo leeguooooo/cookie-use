@@ -1,0 +1,18 @@
+{
+  "server": "cookie-use",
+  "bin": "cookie-use",
+  "json_flag": "--json",
+  "tools": [
+    {
+      "name": "cookie_list",
+      "argv": [
+        "list"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    }
+  ]
+}

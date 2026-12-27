@@ -20,9 +20,15 @@ trap cleanup EXIT
 echo "Downloading the latest ${APP}…"
 curl -fsSL -o "$TMP/${APP}.dmg" "${BASE}/${APP}.dmg"
 curl -fsSL -o "$TMP/${APP}.dmg.sha256" "${BASE}/${APP}.dmg.sha256"
-want="$(awk '{print $1}' "$TMP/${APP}.dmg.sha256")"
-got="$(shasum -a 256 "$TMP/${APP}.dmg" | awk '{print $1}')"
-[ -n "$want" ] && [ "$want" = "$got" ] || { echo "error: checksum mismatch for ${APP}.dmg" >&2; exit 1; }
+expected=$(awk '
+  NR != 1 || length($1) != 64 || $1 ~ /[^0-9a-fA-F]/ { exit 1 }
+  { print tolower($1) }
+  END { if (NR != 1) exit 1 }
+' "$TMP/${APP}.dmg.sha256") || { echo "invalid checksum file" >&2; exit 1; }
+# A pipeline ending in awk would hide a failed verifier.
+result=$(shasum -a 256 "$TMP/${APP}.dmg") || { echo "SHA-256 verification failed" >&2; exit 1; }
+actual=${result%% *}
+[ "$expected" = "$actual" ] || { echo "error: checksum mismatch for ${APP}.dmg" >&2; exit 1; }
 MNT="$(hdiutil attach -nobrowse -noautoopen "$TMP/${APP}.dmg" | grep -o '/Volumes/.*' | head -1)"
 spctl --assess --type execute "$MNT/${APP}.app" 2>/dev/null \
   || { echo "error: ${APP}.app is not notarized — refusing to install" >&2; exit 1; }

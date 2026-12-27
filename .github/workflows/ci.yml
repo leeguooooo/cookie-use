@@ -27,6 +27,8 @@ jobs:
         run: cargo clippy -- -D warnings
       - name: Test
         run: cargo test
+      - name: Check installer integrity before extraction and mounting
+        run: sh scripts/test-installer-checksums.sh
       - name: Release asset names
         run: sh scripts/test-release-assets.sh
 

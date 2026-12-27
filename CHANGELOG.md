@@ -4,6 +4,8 @@ All notable changes to cookie-use are documented here. Versions follow semver.
 
 ## [Unreleased]
 
+## [0.11.10] - 2026-12-28
+
 ### Fixed
 
 - Both macOS installers require one valid SHA-256 checksum and stop before extracting or mounting a download if the verifier exits with an error, even when it printed a matching digest.
